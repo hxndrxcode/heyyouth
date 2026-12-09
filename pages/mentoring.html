@@ -224,8 +224,58 @@
           <textarea rows="2" placeholder="Contoh: Anak saya masih belum lancar membaca pecahan..." class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-slate-700 dark:bg-slate-900 text-sm focus:ring-2 focus:ring-primary focus:outline-none"></textarea>
         </div>
 
+        <label id="join-wa-opt-in-label" class="text-sm text-gray-700 dark:text-gray-300">
+          <input type="checkbox" id="join-wa-opt-in">
+          Kirim pengingat WhatsApp 1 hari dan 2 jam sebelum kelas.
+        </label>
+
         <button type="submit" class="w-full py-4 bg-primary hover:bg-primaryDark text-white font-bold rounded-xl transition-all shadow-lg text-sm mt-4">
           Kirim Form Registrasi
+        </button>
+      </form>
+    </div>
+  </div>
+
+    <!-- MODAL 2: FORM PENGINGAT WHATSAPP (FITUR 2) -->
+  <div id="wa-reminder-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative animate-fade-in-up">
+      <button type="button" onclick="closeWaReminderModal()" class="absolute top-6 right-6 z-10 text-gray-400 hover:text-gray-600 dark:hover:text-white p-2 transition-colors">
+        <i class="fas fa-times text-xl"></i>
+      </button>
+
+      <div class="mb-6 pr-8">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-green-700 bg-green-50 dark:bg-slate-700 dark:text-green-400 px-3 py-1 rounded-full uppercase">
+          <i class="fab fa-whatsapp"></i> Pengingat WhatsApp
+        </span>
+        <h3 id="wa-modal-class-title" class="text-xl font-bold text-heading dark:text-white mt-2">Judul Kelas</h3>
+        <p id="wa-modal-class-info" class="text-xs text-gray-500 dark:text-gray-400 mt-1">Jadwal kelas</p>
+      </div>
+
+      <form id="form-wa-reminder" onsubmit="handleWaReminderSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Nama Orang Tua / Murid *</label>
+          <input id="wa-student-name" type="text" required placeholder="Contoh: Ibu Rina / Rian"
+                 class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-slate-700 dark:bg-slate-900 text-sm focus:ring-2 focus:ring-primary focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-1">Nomor WhatsApp Aktif *</label>
+          <input id="wa-phone-input" type="tel" required placeholder="081234567890"
+                 class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-slate-700 dark:bg-slate-900 text-sm focus:ring-2 focus:ring-primary focus:outline-none">
+          <p class="text-[11px] text-gray-400 mt-1">Format 08xxx atau 628xxx (otomatis dirapikan sistem).</p>
+        </div>
+
+        <div class="bg-gray-50 dark:bg-slate-900 p-3 rounded-xl border border-gray-200 dark:border-slate-700 text-xs text-gray-600 dark:text-gray-300 space-y-1">
+          <p class="font-bold text-heading dark:text-white"><i class="far fa-clock text-primary mr-1"></i> Jadwal Pesan yang Akan Dikirim:</p>
+          <p>• Konfirmasi instan setelah submit</p>
+          <p>• Pengingat otomatis H-1 & 2 jam sebelum kelas dimulai</p>
+        </div>
+
+        <div id="wa-feedback-box" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+        <button id="wa-submit-btn" type="submit"
+                class="w-full py-3 bg-green-600 text-white font-bold rounded-xl transition-all shadow-lg hover:shadow-md text-sm">
+          <i class="fab fa-whatsapp mr-1.5"></i> Aktifkan Pengingat WA
         </button>
       </form>
     </div>
@@ -247,7 +297,7 @@
     ];
 
     let activeCategory = 'all';
-    let selectedClassTitle = '';
+    let selectedJoinClass = null;
     let classesData = [];
 
     document.addEventListener('DOMContentLoaded', async () => {
@@ -266,75 +316,107 @@
       await loadAndRenderMentors();
     });
 
+    function getFallbackClasses() {
+      return [
+        {
+          id: 1,
+          title: 'Sesi Belajar Matematika Seru (SD 3-4)',
+          category: 'matematika',
+          grade: 'Kelas 3 - 4 SD',
+          slot: 7,
+          maxSlot: 25,
+          filledSlot: 18,
+          desc: 'Belajar matematika tanpa rasa takut! Metode perkalian cepat, pecahan sederhana, dan logika soal cerita yang menyenangkan.',
+          date: 'Sabtu, 28 Nov 2026',
+          time: '09:00 - 10:30 WIB',
+          startAt: '2026-11-28T09:00:00+07:00',
+          endAt: '2026-11-28T10:30:00+07:00',
+          meetingUrl: 'https://meet.google.com/hey-youth-math',
+          platform: 'Online via Google Meet',
+          mentor: 'Kak Annisa, S.Pd.',
+          mentorTitle: 'Pengajar Matematika SD',
+          avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80'
+        },
+        {
+          id: 2,
+          title: 'Fun English: Kosakata Hewan, Warna & Percakapan Sehari-hari',
+          category: 'english',
+          grade: 'Kelas 1 - 3 SD',
+          slot: 5,
+          maxSlot: 20,
+          filledSlot: 15,
+          desc: 'Belajar Bahasa Inggris lewat lagu, gambar ceria, dan latihan pengucapan (pronunciation) sederhana untuk anak usia dini.',
+          date: 'Minggu, 29 Nov 2026',
+          time: '09:00 - 10:15 WIB',
+          startAt: '2026-11-29T09:00:00+07:00',
+          endAt: '2026-11-29T10:15:00+07:00',
+          meetingUrl: 'https://zoom.us/j/heyyouth-english',
+          platform: 'Zoom Meeting',
+          mentor: 'Kak Sarah',
+          mentorTitle: 'Tutor English for Kids',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80'
+        },
+        {
+          id: 3,
+          title: 'Eksperimen Sains Sederhana: Rahasia Alam & Bagian Tubuh',
+          category: 'sains',
+          grade: 'Kelas 3 - 6 SD',
+          slot: 10,
+          maxSlot: 25,
+          filledSlot: 15,
+          desc: 'Mengenal dunia IPA dengan cara seru! Uji coba sains sederhana di rumah dan memahami organ tubuh makhluk hidup.',
+          date: 'Minggu, 29 Nov 2026',
+          time: '14:00 - 15:30 WIB',
+          startAt: '2026-11-29T14:00:00+07:00',
+          endAt: '2026-11-29T15:30:00+07:00',
+          meetingUrl: 'https://meet.google.com/hey-youth-science',
+          platform: 'Online via Google Meet',
+          mentor: 'Kak Budi S.Si.',
+          mentorTitle: 'Voluntir Pengajar Sains',
+          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80'
+        }
+      ].map(item => ({ ...item, isFallback: true }));
+    }
+
     async function loadAndRenderClasses() {
       try {
         const { data: dbClasses, error } = await supabase.from('teacher_classes').select('*');
         if (error) throw error;
 
         if (dbClasses && dbClasses.length > 0) {
-          classesData = dbClasses.map(c => ({
-            id: c.id,
-            title: c.title,
-            category: c.category,
-            grade: c.grade,
-            slot: c.slot,
-            desc: c.desc_text,
-            date: c.date_str,
-            time: c.time_str,
-            platform: c.platform,
-            mentor: c.mentor,
-            mentorTitle: c.mentor_title,
-            avatar: c.avatar
-          }));
+          classesData = dbClasses.map(c => {
+            const maxSlot = Number(c.max_slot) || 25;
+            const remainingSlot = Number(c.slot) || 0;
+            const filledSlot = typeof c.filled_slot === 'number'
+              ? c.filled_slot
+              : Math.max(0, maxSlot - remainingSlot);
+
+            return {
+              id: c.id,
+              title: c.title,
+              category: c.category,
+              grade: c.grade,
+              slot: remainingSlot,
+              maxSlot: maxSlot,
+              filledSlot: filledSlot,
+              desc: c.desc_text,
+              date: c.date_str,
+              time: c.time_str,
+              startAt: c.start_at || null,
+              endAt: c.end_at || null,
+              meetingUrl: c.meeting_url || '',
+              platform: c.platform,
+              mentor: c.mentor,
+              mentorTitle: c.mentor_title,
+              avatar: c.avatar
+            };
+          });
         } else {
-          // Fallback to static mock data if DB table is empty
-          classesData = [
-            {
-              id: 1,
-              title: 'Trik Cepat Berhitung Penjumlahan, Perkalian & Pecahan',
-              category: 'matematika',
-              grade: 'Kelas 4 - 6 SD',
-              slot: 8,
-              desc: 'Belajar matematika tanpa rasa takut! Metode perkalian cepat, pecahan sederhana, dan logika soal cerita yang menyenangkan.',
-              date: 'Sabtu, 28 Juli 2026',
-              time: '10:00 - 11:30 WIB',
-              platform: 'Google Meet (Live & Quiz)',
-              mentor: 'Kak Annisa, S.Pd.',
-              mentorTitle: 'Pengajar Matematika SD',
-              avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=120&q=80'
-            },
-            {
-              id: 2,
-              title: 'Fun English: Kosakata Hewan, Warna & Percakapan Sehari-hari',
-              category: 'english',
-              grade: 'Kelas 1 - 3 SD',
-              slot: 5,
-              desc: 'Belajar Bahasa Inggris lewat lagu, gambar ceria, dan latihan pengucapan (pronunciation) sederhana untuk anak usia dini.',
-              date: 'Minggu, 29 Juli 2026',
-              time: '09:00 - 10:15 WIB',
-              platform: 'Zoom Meeting',
-              mentor: 'Kak Sarah',
-              mentorTitle: 'Tutor English for Kids',
-              avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80'
-            },
-            {
-              id: 3,
-              title: 'Eksperimen Sains Sederhana: Rahasia Alam & Bagian Tubuh',
-              category: 'sains',
-              grade: 'Kelas 3 - 6 SD',
-              slot: 10,
-              desc: 'Mengenal dunia IPA dengan cara seru! Uji coba sains sederhana di rumah dan memahami organ tubuh makhluk hidup.',
-              date: 'Minggu, 29 Juli 2026',
-              time: '14:00 - 15:30 WIB',
-              platform: 'Google Meet',
-              mentor: 'Kak Budi S.Si.',
-              mentorTitle: 'Voluntir Pengajar Sains',
-              avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80'
-            }
-          ];
+          classesData = getFallbackClasses();
         }
       } catch (err) {
         console.error("Error fetching teacher_classes:", err);
+        classesData = getFallbackClasses();
       }
       renderClassCatalog();
     }
@@ -365,6 +447,91 @@
       renderClassCatalog();
     }
 
+    // Konversi string tanggal & jam Indonesia (contoh: "Sabtu, 28 Nov 2026" & "09:00 - 10:30 WIB")
+    // ke format ISO +07:00 sebagai cadangan jika kolom start_at / end_at belum diisi di database
+    function parseIndonesianScheduleToDates(dateStr, timeStr) {
+      if (!dateStr || !timeStr) return null;
+      const monthMap = {
+        jan: '01', januari: '01',
+        feb: '02', februari: '02',
+        mar: '03', maret: '03',
+        apr: '04', april: '04',
+        mei: '05', may: '05',
+        jun: '06', juni: '06',
+        jul: '07', juli: '07',
+        agu: '08', agustus: '08', aug: '08',
+        sep: '09', september: '09',
+        okt: '10', oktober: '10', oct: '10',
+        nov: '11', november: '11',
+        des: '12', desember: '12', dec: '12'
+      };
+
+      const dateMatch = String(dateStr).toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+      const timeMatch = String(timeStr).match(/(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})/);
+      if (!dateMatch || !timeMatch) return null;
+
+      const day = dateMatch[1].padStart(2, '0');
+      const month = monthMap[dateMatch[2]];
+      const year = dateMatch[3];
+      if (!month) return null;
+
+      const startHour = timeMatch[1].padStart(2, '0');
+      const startMin = timeMatch[2];
+      const endHour = timeMatch[3].padStart(2, '0');
+      const endMin = timeMatch[4];
+
+      return {
+        start: `${year}-${month}-${day}T${startHour}:${startMin}:00+07:00`,
+        end: `${year}-${month}-${day}T${endHour}:${endMin}:00+07:00`
+      };
+    }
+
+    // Format ISO Date ke format UTC Google Calendar: YYYYMMDDTHHMMSSZ
+    function toGoogleCalendarUtc(isoString) {
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return '';
+      return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+    }
+
+    // Google Calendar Web Intent Generator (sesuai Alur 2a)
+    function buildGoogleCalendarUrl(cls) {
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: `TEACHER CLASS — ${cls.title}`
+      });
+
+      let startIso = cls.startAt;
+      let endIso = cls.endAt;
+      if (!startIso || !endIso) {
+        const parsed = parseIndonesianScheduleToDates(cls.date, cls.time);
+        if (parsed) {
+          startIso = parsed.start;
+          endIso = parsed.end;
+        }
+      }
+
+      if (startIso && endIso) {
+        const startUtc = toGoogleCalendarUtc(startIso);
+        const endUtc = toGoogleCalendarUtc(endIso);
+        if (startUtc && endUtc) {
+          params.set('dates', `${startUtc}/${endUtc}`);
+        }
+      }
+
+      const detailsLines = [
+        `Pengajar: ${cls.mentor} (${cls.mentorTitle || 'Mentor Hey Youth!'})`,
+        `Tingkat: ${cls.grade}`,
+        cls.meetingUrl ? `Link Kelas: ${cls.meetingUrl}` : '',
+        '',
+        cls.desc || ''
+      ].filter(Boolean);
+
+      params.set('details', detailsLines.join('\n'));
+      params.set('location', cls.meetingUrl || cls.platform || 'Online via Google Meet');
+
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
     function renderClassCatalog() {
       const grid = document.getElementById('class-grid');
       const filtered = activeCategory === 'all' ? classesData : classesData.filter(c => c.category === activeCategory);
@@ -381,34 +548,74 @@
 
       let html = '';
       filtered.forEach(cls => {
+        const gcalUrl = buildGoogleCalendarUrl(cls);
+        const maxSlot = Number(cls.maxSlot) || 25;
+        const filledSlot = typeof cls.filledSlot === 'number'
+          ? cls.filledSlot
+          : Math.max(0, maxSlot - (Number(cls.slot) || 0));
+
         html += `
           <div class="class-card bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
             <div>
               <div class="flex justify-between items-start gap-2 mb-4">
-                <span class="px-3 py-1 bg-primary/10 dark:bg-primary/20 text-primary dark:text-blue-400 font-bold text-[10px] rounded-full uppercase tracking-wider">${cls.category}</span>
-                <span class="text-xs text-gray-500 font-medium"><i class="fas fa-user-friends mr-1"></i> Sisa Slot: ${cls.slot}</span>
+                <span class="px-3 py-1 bg-primary/10 dark:bg-primary/20 text-primary dark:text-blue-400 font-bold text-[10px] rounded-full uppercase tracking-wider">${escapeHtml(cls.category)}</span>
+                <span class="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full font-semibold">
+                  <i class="fas fa-user-friends mr-1"></i> Kuota Terisi ${filledSlot}/${maxSlot} Murid
+                </span>
               </div>
-              <h3 class="font-bold text-heading text-lg mb-2 leading-snug">${cls.title}</h3>
-              <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-4"><i class="fas fa-graduation-cap mr-1"></i> ${cls.grade}</p>
-              <p class="text-sm text-body line-clamp-3 mb-6">${cls.desc}</p>
+              <h3 class="font-bold text-heading dark:text-white text-lg mb-2 leading-snug">TEACHER CLASS — ${escapeHtml(cls.title)}</h3>
+              <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-3"><i class="fas fa-graduation-cap mr-1"></i> ${escapeHtml(cls.grade)}</p>
+              <p class="text-sm text-body dark:text-gray-300 line-clamp-3 mb-5">${escapeHtml(cls.desc)}</p>
             </div>
             
-            <div class="border-t border-gray-150 pt-4 mt-auto">
-              <div class="grid grid-cols-2 gap-3 mb-8">
-                <div class="text-xs font-semibold text-gray-600"><i class="far fa-calendar-alt text-primary/80 mr-1.5"></i> ${cls.date}</div>
-                <div class="text-xs font-semibold text-gray-600"><i class="far fa-clock text-primary/80 mr-1.5"></i> ${cls.time}</div>
-                <div class="col-span-2 text-xs font-semibold text-gray-600"><i class="fas fa-desktop text-primary/80 mr-1.5"></i> ${cls.platform}</div>
+            <div class="border-t border-gray-150 dark:border-slate-800 pt-4 mt-auto">
+              <div class="space-y-2 mb-5">
+                <div class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                  <i class="far fa-calendar-alt text-primary/80 mr-1.5"></i> Waktu: ${escapeHtml(cls.date)} | ${escapeHtml(cls.time)}
+                </div>
+                <div class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                  <i class="fas fa-desktop text-primary/80 mr-1.5"></i> Lokasi: ${escapeHtml(cls.platform)}
+                </div>
+                <div class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                  <i class="fas fa-users text-primary/80 mr-1.5"></i> Status: Kuota Terisi ${filledSlot}/${maxSlot} Murid
+                </div>
               </div>
               
-              <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center justify-between gap-3 mb-4">
                 <div class="flex items-center gap-2">
-                  <img src="${cls.avatar}" class="w-9 h-9 rounded-full object-cover shadow-sm" alt="${cls.mentor}">
+                  <img src="${escapeAttr(cls.avatar)}" class="w-9 h-9 rounded-full object-cover shadow-sm" alt="${escapeAttr(cls.mentor)}">
                   <div>
-                    <h4 class="font-bold text-xs text-heading leading-tight">${cls.mentor}</h4>
-                    <p class="text-[10px] text-gray-400 font-medium leading-none mt-0.5">${cls.mentorTitle}</p>
+                    <h4 class="font-bold text-xs text-heading dark:text-white leading-tight">${escapeHtml(cls.mentor)}</h4>
+                    <p class="text-[10px] text-gray-400 font-medium leading-none mt-0.5">${escapeHtml(cls.mentorTitle)}</p>
                   </div>
                 </div>
-                <button onclick="openJoinModal('${escapeAttr(cls.title)}', '${escapeAttr(cls.mentor)}', '${escapeAttr(cls.date + ' ' + cls.time)}')" class="px-4 py-2 bg-primary hover:bg-primaryDark text-white font-bold text-xs rounded-xl shadow-md transition-all">Ikuti Kelas</button>
+                <button onclick="openJoinModal(${Number(cls.id)})" class="px-4 py-2 bg-primary hover:bg-primaryDark text-white font-bold text-xs rounded-xl shadow-md transition-all">Ikuti Kelas</button>
+              </div>
+
+                            <!-- Dropdown Pengingat (Google Calendar & WhatsApp) -->
+              <div class="relative pt-3 border-t border-dashed border-gray-200 dark:border-slate-700">
+                <button type="button" onclick="toggleReminderDropdown(${Number(cls.id)}, event)"
+                        class="w-full flex items-center justify-between gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-heading dark:text-gray-200 font-bold text-xs rounded-xl transition-all">
+                  <span class="inline-flex items-center gap-2">
+                    <i class="far fa-bell text-primary"></i>
+                    <span>Atur Pengingat</span>
+                  </span>
+                  <i class="fas fa-chevron-down text-[10px]"></i>
+                </button>
+
+                <div id="reminder-menu-${Number(cls.id)}"
+                     class="reminder-dropdown-menu hidden absolute right-0 mt-2 w-full bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl shadow-xl z-30 overflow-hidden">
+                  <a href="${escapeAttr(gcalUrl)}" target="_blank" rel="noopener noreferrer"
+                     class="flex items-center gap-2 px-4 py-3 text-xs font-semibold text-heading dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors">
+                    <i class="far fa-calendar-plus text-primary"></i>
+                    <span>+ Tambah ke Google Calendar</span>
+                  </a>
+                  <button type="button" onclick="openWaReminderModal(${Number(cls.id)})"
+                          class="w-full flex items-center gap-2 px-4 py-3 text-xs font-semibold text-left text-heading dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-slate-700 border-t border-gray-200 dark:border-slate-700 transition-colors">
+                    <i class="fab fa-whatsapp text-green-600 text-sm"></i>
+                    <span>Ingatkan via WA</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -477,10 +684,17 @@
       }
     }
 
-    function openJoinModal(title, mentor, info) {
-      selectedClassTitle = title;
-      document.getElementById('modal-class-title').innerText = title;
-      document.getElementById('modal-class-info').innerText = 'Pengajar: ' + mentor + ' | ' + info;
+    function openJoinModal(classId) {
+      const cls = classesData.find(item => Number(item.id) === classId);
+      if (!cls) return;
+
+      selectedJoinClass = cls;
+      document.getElementById('modal-class-title').innerText = cls.title;
+      document.getElementById('modal-class-info').innerText = `Pengajar: ${cls.mentor} | ${cls.date} ${cls.time}`;
+      const optIn = document.getElementById('join-wa-opt-in');
+      optIn.checked = false;
+      optIn.disabled = Boolean(cls.isFallback || !cls.startAt);
+      document.getElementById('join-wa-opt-in-label').hidden = optIn.disabled;
       document.getElementById('join-modal').classList.remove('hidden');
     }
     function closeJoinModal() {
@@ -489,8 +703,10 @@
 
     function handleJoinSubmit(e) {
       e.preventDefault();
+      if (!selectedJoinClass) return;
       const form = e.target;
       const inputs = form.querySelectorAll('input, select, textarea');
+      const optIn = document.getElementById('join-wa-opt-in');
 
       const registrationData = {
         student_name: inputs[0].value.trim(),
@@ -498,7 +714,9 @@
         phone: inputs[2].value.trim(),
         email: inputs[3].value.trim(),
         notes: inputs[4].value.trim(),
-        class_title: selectedClassTitle
+        class_title: selectedJoinClass.title,
+        class_id: selectedJoinClass.isFallback ? null : selectedJoinClass.id,
+        wa_opt_in: !optIn.disabled && optIn.checked
       };
 
       supabase.from('teacher_registrations').insert(registrationData).then(function(result) {
@@ -511,6 +729,139 @@
           closeJoinModal();
         }
       });
+    }
+
+    // Buka/tutup menu dropdown pengingat pada kartu kelas
+    function toggleReminderDropdown(classId, event) {
+      if (event) event.stopPropagation();
+
+      const targetMenu = document.getElementById('reminder-menu-' + classId);
+      if (!targetMenu) return;
+
+      const isCurrentlyHidden = targetMenu.classList.contains('hidden');
+
+      // Tutup semua dropdown lain dulu biar nggak numpuk
+      document.querySelectorAll('.reminder-dropdown-menu').forEach(menu => {
+        menu.classList.add('hidden');
+      });
+
+      // Kalau tadi tertutup, sekarang buka
+      if (isCurrentlyHidden) {
+        targetMenu.classList.remove('hidden');
+      }
+    }
+
+    // Tutup dropdown otomatis kalau user klik di luar menu
+    document.addEventListener('click', function () {
+      document.querySelectorAll('.reminder-dropdown-menu').forEach(menu => {
+        menu.classList.add('hidden');
+      });
+    });
+
+        let selectedWaClass = null;
+
+    function openWaReminderModal(classId) {
+      const cls = classesData.find(item => Number(item.id) === Number(classId));
+      if (!cls) return;
+
+      selectedWaClass = cls;
+      document.getElementById('wa-modal-class-title').innerText = 'TEACHER CLASS — ' + cls.title;
+      document.getElementById('wa-modal-class-info').innerText = cls.date + ' | ' + cls.time + ' • ' + cls.platform;
+
+      // Reset isi pesan feedback setiap kali modal dibuka ulang
+      const feedback = document.getElementById('wa-feedback-box');
+      feedback.className = 'hidden p-3 rounded-xl text-xs font-medium';
+      feedback.innerText = '';
+
+      document.getElementById('wa-reminder-modal').classList.remove('hidden');
+    }
+
+    function closeWaReminderModal() {
+      document.getElementById('wa-reminder-modal').classList.add('hidden');
+    }
+
+    // Merapikan nomor HP Indonesia: "0812-345" -> "62812345"
+    function normalizeWhatsappNumber(rawPhone) {
+      let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+      if (digits.startsWith('0')) {
+        digits = '62' + digits.slice(1);
+      } else if (digits.startsWith('8')) {
+        digits = '62' + digits;
+      }
+      return digits;
+    }
+
+    async function handleWaReminderSubmit(event) {
+      event.preventDefault();
+      if (!selectedWaClass) return;
+
+      const nameInput = document.getElementById('wa-student-name');
+      const phoneInput = document.getElementById('wa-phone-input');
+      const feedback = document.getElementById('wa-feedback-box');
+      const submitBtn = document.getElementById('wa-submit-btn');
+
+      const studentName = nameInput.value.trim();
+      const normalizedPhone = normalizeWhatsappNumber(phoneInput.value);
+
+      if (normalizedPhone.length < 10) {
+        feedback.className = 'p-3 rounded-xl text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+        feedback.innerText = 'Nomor WhatsApp tidak valid. Pastikan minimal 10 digit ya.';
+        return;
+      }
+
+            submitBtn.disabled = true;
+      submitBtn.innerText = 'Menyimpan pengingat...';
+
+      const dbPayload = {
+        class_id: selectedWaClass.isFallback ? null : selectedWaClass.id,
+        class_title: selectedWaClass.title,
+        recipient_name: studentName,
+        phone: normalizedPhone
+      };
+
+      try {
+        const { error } = await supabase
+          .from('teacher_wa_reminders')
+          .insert(dbPayload);
+
+        if (error) throw error;
+
+                // Panggil Edge Function send-wa-reminder untuk kirim WA konfirmasi instan
+        const { data: fnData, error: fnError } = await supabase.functions.invoke('send-wa-reminder', {
+          body: {
+            recipient_name: studentName,
+            phone: normalizedPhone,
+            class_title: selectedWaClass.title,
+            schedule_text: selectedWaClass.date + ' | ' + selectedWaClass.time,
+            location: selectedWaClass.meetingUrl || selectedWaClass.platform
+          }
+        });
+
+        if (fnError) throw fnError;
+
+        feedback.className = 'p-3 rounded-xl text-xs font-medium bg-green-50 text-green-700 border border-green-200';
+        feedback.innerText = fnData && fnData.mode === 'fonnte'
+          ? 'Berhasil! Pengingat tersimpan & pesan WA konfirmasi telah dikirim ke +' + normalizedPhone + '.'
+          : 'Berhasil tersimpan & Edge Function merespons (mode simulasi server — cek tab Logs di Supabase).';
+        event.target.reset();
+      } catch (err) {
+        console.error('Gagal simpan pengingat WA:', err);
+        feedback.className = 'p-3 rounded-xl text-xs font-medium bg-red-50 text-red-700 border border-red-200';
+        feedback.innerText = 'Gagal menyimpan pengingat: ' + (err.message || 'Terjadi kesalahan.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fab fa-whatsapp mr-1.5"></i> Aktifkan Pengingat WA';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function escapeAttr(str) {
